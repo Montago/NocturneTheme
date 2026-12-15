@@ -2786,6 +2786,51 @@ Load this file before Tailwind: the first @layer statement fixes the order of th
   /* The accent square would sink into the accent strip: the light shade */
   .nc-window[data-title-bar-style="accent"] .nc-title-bar__icon:empty::before { background: var(--nc-accent-light); }
 
+  /* ------------------------------------------------------------ backdrop */
+  /*
+  A picture behind the window: Nocturne.setBackdrop(url) sets <html data-backdrop> and the custom
+  properties below. The ground between the panels is the picture under the window's tint; panels
+  (cards, the HamburgerMenu pane) are the picture blurred (drawn once by nocturne.js) under the tint,
+  with Surface1 over it, so the picture shows through them too. Every layer is fixed to the viewport
+  and sized as the picture, so a sticky header or frozen cell paints exactly the panel under it and
+  needs no backdrop-filter. Popups are glass over whatever is under them (backdrop-filter).
+    --nc-backdrop-image          url() of the picture
+    --nc-backdrop-image-blurred  url() of the picture blurred for the panels (the picture until it is drawn)
+    --nc-backdrop-ground-opacity the tint over the picture between the panels (0 to 1)
+    --nc-backdrop-panel-opacity  the tint over the blurred picture in the panels
+    --nc-backdrop-popup-opacity  the popup colour over what is under a popup
+    --nc-backdrop-popup-blur     how much a popup blurs what is under it
+  */
+  :root {
+    --nc-backdrop-ground-opacity: 0.5;
+    --nc-backdrop-panel-opacity: 0.6;
+    --nc-backdrop-popup-opacity: 0.8;
+    --nc-backdrop-popup-blur: 24px;
+  }
+  :root[data-backdrop] .nc-window {
+    --nc-backdrop-ground:
+      linear-gradient(var(--nc-backdrop-ground-tint), var(--nc-backdrop-ground-tint)),
+      var(--nc-backdrop-image) center / cover fixed no-repeat;
+    --nc-backdrop-panel:
+      linear-gradient(var(--nc-surface1), var(--nc-surface1)),
+      linear-gradient(var(--nc-backdrop-panel-tint), var(--nc-backdrop-panel-tint)),
+      var(--nc-backdrop-image-blurred, var(--nc-backdrop-image)) center / cover fixed no-repeat;
+    --nc-backdrop-ground-tint: color-mix(in srgb, var(--nc-window-tint) calc(var(--nc-backdrop-ground-opacity) * 100%), transparent);
+    --nc-backdrop-panel-tint: color-mix(in srgb, var(--nc-window-tint) calc(var(--nc-backdrop-panel-opacity) * 100%), transparent);
+    --nc-local-ground: var(--nc-backdrop-ground);
+    background: var(--nc-backdrop-ground) var(--nc-window-ground);
+  }
+  :root[data-backdrop] .nc-window :is(.nc-card, .nc-hamburger-menu) {
+    --nc-local-ground: var(--nc-backdrop-panel);
+    background: var(--nc-backdrop-panel) var(--nc-window-ground);
+  }
+  :root[data-backdrop] :is(.nc-popup, .nc-popup--calendar .nc-calendar, .nc-context-menu, .nc-tool-tip,
+      .nc-nocturne-grid-filter, .nc-validation-tip, .nc-dialog__card, .nc-flyout, .nc-busy-indicator__card) {
+    background: color-mix(in srgb, var(--nc-popup) calc(var(--nc-backdrop-popup-opacity) * 100%), transparent);
+    -webkit-backdrop-filter: blur(var(--nc-backdrop-popup-blur)) saturate(1.2);
+    backdrop-filter: blur(var(--nc-backdrop-popup-blur)) saturate(1.2);
+  }
+
   /* A dialog dims the window below the title bar, as NocturneWindow's dialog host does */
   .nc-window .nc-dialog::backdrop { top: var(--nc-title-bar-height, 44px); }
   /* Flyouts float under the title bar */

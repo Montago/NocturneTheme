@@ -19,7 +19,8 @@ sets up controls added later.
   Validation        aria-invalid="true" + data-nc-error="message" shows the callout under the field
   ContextMenu       data-nc-context-menu="id" opens that menu on right-click
   Buttons           data-nc-repeat (RepeatButton), data-nc-toggle (ToggleButton)
-  Window            canvas.nc-window__light: the dithered light from the top-left corner
+  Window            canvas.nc-window__light: the dithered light from the top-left corner;
+                    Nocturne.setBackdrop(url, { blur, groundOpacity, panelOpacity, … }): a picture behind it
   Controls          select.nc-combo-box, .nc-combo-box--editable, .nc-list-box, .nc-list-view, .nc-tree-view,
                     .nc-data-grid[data-nc-selection], .nc-tab-control, .nc-slider, .nc-range-slider,
                     .nc-rating[data-nc-input], .nc-calendar, .nc-date-picker, .nc-time-picker,
@@ -272,6 +273,99 @@ also raise "nc-change" with the new value in event.detail. A data grid raises "n
     }).observe(canvas);
     lights.add(canvas);
     drawLight(canvas);
+  }
+
+  /* ============================================================== backdrop */
+  /* A picture behind the window (window.css, "backdrop"): Nocturne.setBackdrop(url, options) shows it,
+     setBackdrop(null) takes it away. The panels show the picture blurred: drawn once here at half the
+     viewport's size, cropped as background-size: cover crops it, and redrawn 150 ms after a resize.
+     options: blur (CSS px, 32), groundOpacity, panelOpacity, popupOpacity (0 to 1), popupBlur (px). */
+  const backdrop = { url: null, image: null, blur: 32, blurredUrl: null, size: '', timer: 0, token: 0 };
+  const cssUrl = url => `url("${String(url).replace(/["\\\n]/g, c => encodeURIComponent(c))}")`;
+
+  function drawBlurredBackdrop() {
+    const image = backdrop.image;
+    if (!image) return;
+    const scale = 0.5;
+    const cw = Math.max(1, Math.round(innerWidth * scale)), ch = Math.max(1, Math.round(innerHeight * scale));
+    const key = `${cw}x${ch}@${backdrop.blur}`;
+    if (backdrop.size === key) return;
+    backdrop.size = key;
+    const root = document.documentElement;
+    if (backdrop.blur <= 0) {
+      root.style.removeProperty('--nc-backdrop-image-blurred');
+      return;
+    }
+    /* the picture as cover shows it, with its edge pixels stretched into a margin, so the blur does
+       not pull transparency in at the sides */
+    const r = Math.ceil(backdrop.blur * scale * 3);
+    const padded = document.createElement('canvas');
+    padded.width = cw + 2 * r;
+    padded.height = ch + 2 * r;
+    const p = padded.getContext('2d');
+    const s = Math.max(cw / image.naturalWidth, ch / image.naturalHeight);
+    const dw = image.naturalWidth * s, dh = image.naturalHeight * s;
+    p.drawImage(image, r + (cw - dw) / 2, r + (ch - dh) / 2, dw, dh);
+    p.drawImage(padded, r, r, cw, 1, r, 0, cw, r);                 // top
+    p.drawImage(padded, r, r + ch - 1, cw, 1, r, r + ch, cw, r);   // bottom
+    p.drawImage(padded, r, 0, 1, ch + 2 * r, 0, 0, r, ch + 2 * r); // left, corners included
+    p.drawImage(padded, r + cw - 1, 0, 1, ch + 2 * r, r + cw, 0, r, ch + 2 * r); // right
+    const canvas = document.createElement('canvas');
+    canvas.width = cw;
+    canvas.height = ch;
+    const c = canvas.getContext('2d');
+    c.filter = `blur(${backdrop.blur * scale}px)`;
+    c.drawImage(padded, -r, -r);
+    const token = ++backdrop.token;
+    canvas.toBlob(blob => {
+      if (!blob || token !== backdrop.token) return;
+      if (backdrop.blurredUrl) URL.revokeObjectURL(backdrop.blurredUrl);
+      backdrop.blurredUrl = URL.createObjectURL(blob);
+      root.style.setProperty('--nc-backdrop-image-blurred', cssUrl(backdrop.blurredUrl));
+    }, 'image/jpeg', 0.9);
+  }
+
+  function setBackdrop(url, options = {}) {
+    const root = document.documentElement;
+    const knobs = { groundOpacity: 'ground-opacity', panelOpacity: 'panel-opacity', popupOpacity: 'popup-opacity' };
+    for (const [option, name] of Object.entries(knobs)) {
+      if (options[option] != null) root.style.setProperty('--nc-backdrop-' + name, String(options[option]));
+    }
+    if (options.popupBlur != null) root.style.setProperty('--nc-backdrop-popup-blur', options.popupBlur + 'px');
+    if (options.blur != null && options.blur !== backdrop.blur) {
+      backdrop.blur = options.blur;
+      backdrop.size = '';
+    }
+    if (url === undefined || url === backdrop.url) {
+      drawBlurredBackdrop();
+      return;
+    }
+    backdrop.url = url;
+    backdrop.image = null;
+    backdrop.size = '';
+    backdrop.token++;
+    root.style.removeProperty('--nc-backdrop-image-blurred');
+    if (!url) {
+      delete root.dataset.backdrop;
+      root.style.removeProperty('--nc-backdrop-image');
+      return;
+    }
+    root.style.setProperty('--nc-backdrop-image', cssUrl(url));
+    root.dataset.backdrop = '';
+    const image = new Image();
+    image.onload = () => {
+      if (backdrop.url !== url) return;
+      backdrop.image = image;
+      drawBlurredBackdrop();
+    };
+    image.src = url;
+    if (!backdrop.listening) {
+      backdrop.listening = true;
+      addEventListener('resize', () => {
+        clearTimeout(backdrop.timer);
+        backdrop.timer = setTimeout(drawBlurredBackdrop, 150);
+      });
+    }
   }
 
   /* ================================================================= popups */
@@ -3317,6 +3411,7 @@ also raise "nc-change" with the new value in event.detail. A data grid raises "n
   window.Nocturne = {
     NocturneTheme,
     setAccent: nameOrColor => NocturneTheme.setAccent(nameOrColor),
+    setBackdrop,
     init,
     showDialog,
     showMessage,

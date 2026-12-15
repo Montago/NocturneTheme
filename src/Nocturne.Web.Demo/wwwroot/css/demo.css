@@ -12,12 +12,16 @@
     transition: margin-left var(--nc-slow) ease-out;
   }
   .demo-navigation.is-hidden { margin-left: -248px; }
+  .demo-navigation > * { flex-shrink: 0; }
   .demo-navigation__heading { margin: 8px 8px 12px; }
   .demo-navigation__window { margin-top: auto; padding: 24px 0 0 8px; }
   .demo-navigation__window .demo-navigation__heading { margin: 0 0 12px; }
   .demo-navigation__note { margin: 0 0 14px; font-size: var(--nc-font-size-small); }
   .demo-setting { display: grid; grid-template-columns: 72px 1fr; align-items: center; margin-bottom: 14px; }
   .demo-setting > .nc-label { margin: 0; }
+  .demo-setting--backdrop { margin-top: 18px; }
+  .demo-backdrop .demo-label-row { margin-top: 4px; }
+  .demo-backdrop .nc-slider { margin-bottom: 6px; }
   .demo-accents { display: flex; gap: 6px; margin-top: 2px; }
   .demo-swatch { position: relative; display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; }
   .demo-swatch > input {

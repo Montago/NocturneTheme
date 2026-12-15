@@ -43,6 +43,59 @@
     on(titleBar, 'change', () => { document.body.dataset.titleBarStyle = titleBar.value; });
   }
 
+  /* Window: the backdrop experiment (Nocturne.setBackdrop). ?backdrop=<file in wwwroot/backdrops>
+     &ground=&panels=&blur=&popups= sets it for a picture; otherwise the last choice is remembered. */
+  const backdropBox = $('BackdropBox');
+  if (backdropBox) {
+    const BACKDROP_KEY = 'nocturne.demo.backdrop';
+    const sliders = { ground: 'BackdropGround', panels: 'BackdropPanels', blur: 'BackdropBlur', popups: 'BackdropPopups' };
+    const settings = { name: '', ground: 50, panels: 60, blur: 32, popups: 80 };
+    const query = new URLSearchParams(location.search);
+    if (query.has('backdrop')) {
+      settings.name = query.get('backdrop');
+      for (const key of Object.keys(sliders)) if (query.has(key)) settings[key] = Number(query.get(key));
+    } else {
+      try { Object.assign(settings, JSON.parse(localStorage.getItem(BACKDROP_KEY)) || {}); } catch { /* none */ }
+    }
+    let fileUrl = null;
+    const optionFor = name => [...backdropBox.options].find(o => o.dataset.name === name);
+    const apply = () => {
+      const option = backdropBox.selectedOptions[0];
+      const url = option?.value === 'file' ? fileUrl : (option?.value || null);
+      $('BackdropSettings').hidden = !url;
+      for (const key of Object.keys(sliders)) {
+        document.querySelector(`[data-backdrop-value="${key}"]`).textContent = key === 'blur' ? `${settings[key]} px` : `${settings[key]} %`;
+      }
+      Nocturne.setBackdrop(url, {
+        groundOpacity: settings.ground / 100,
+        panelOpacity: settings.panels / 100,
+        blur: settings.blur,
+        popupOpacity: settings.popups / 100,
+      });
+      if (!query.has('backdrop')) {
+        localStorage.setItem(BACKDROP_KEY, JSON.stringify({ ...settings, name: option?.dataset.name || '' }));
+      }
+    };
+    backdropBox.value = optionFor(settings.name)?.value ?? '';
+    on(backdropBox, 'change', () => {
+      if (backdropBox.value === 'file') $('BackdropFile').click();
+      else apply();
+    });
+    on($('BackdropFile'), 'change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (fileUrl) URL.revokeObjectURL(fileUrl);
+      fileUrl = URL.createObjectURL(file);
+      apply();
+    });
+    for (const [key, id] of Object.entries(sliders)) {
+      const slider = $(id);
+      slider.setAttribute('aria-valuenow', String(settings[key])); // read when nocturne.js sets the slider up
+      on(slider, 'nc-change', e => { settings[key] = Math.round(e.detail); apply(); });
+    }
+    apply();
+  }
+
   /* ---------------------------------------------------------- ControlsPage */
   // A switch with its state underneath (SwitchContent with OnOffConverter)
   document.querySelectorAll('[data-demo-on-off]').forEach(state => {
