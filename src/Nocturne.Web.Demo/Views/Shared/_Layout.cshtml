@@ -1,4 +1,11 @@
 @* MainWindow.xaml: the NocturneWindow with the back and navigation buttons, the library navigation, the window settings and the flyout *@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
+@{
+    // The pictures for the backdrop experiment: whatever lies in wwwroot/backdrops (kept out of the repo)
+    var backdrops = Environment.WebRootFileProvider.GetDirectoryContents("backdrops")
+        .Where(f => !f.IsDirectory && new[] { ".jpg", ".jpeg", ".png", ".webp", ".avif" }.Contains(System.IO.Path.GetExtension(f.Name).ToLowerInvariant()))
+        .Select(f => f.Name).OrderBy(n => n).ToList();
+}
 <!DOCTYPE html>
 @* ?snapshot (tools/web_snapshots.py): endless animations stand still, so pictures only change with the look.
    ?accent=green starts in that accent (a choice made in the page is remembered and wins).
@@ -40,7 +47,7 @@
 
             <div class="demo-navigation__window">
                 <p class="nc-text-block--eyebrow demo-navigation__heading">WINDOW</p>
-                <p class="nc-text-block--caption demo-navigation__note">No backdrop on the web: the page paints the opaque ground, with the light from the corner.</p>
+                <p class="nc-text-block--caption demo-navigation__note">The web cannot show the desktop: a backdrop is a picture behind the window (pictures in wwwroot/backdrops).</p>
                 <div class="demo-setting">
                     <nc-label content="Title bar" target="TitleBarBox" />
                     <select id="TitleBarBox" class="nc-combo-box" aria-label="Title bar">
@@ -58,6 +65,29 @@
                     <label class="demo-swatch" style="--swatch:#17A398" title="Teal"><input type="radio" name="Accent" value="teal" data-nc-accent aria-label="Teal"></label>
                     @* The colour the browser reports as AccentColor (Windows' in Firefox; blue where there is none) *@
                     <label class="demo-swatch demo-swatch--system" title="The system accent colour"><input type="radio" name="Accent" value="system" data-nc-accent aria-label="System accent colour"></label>
+                </div>
+                @* Nocturne.setBackdrop: a picture behind the window, the panels and popups see-through *@
+                <div class="demo-setting demo-setting--backdrop">
+                    <nc-label content="Backdrop" target="BackdropBox" />
+                    <select id="BackdropBox" class="nc-combo-box" aria-label="Backdrop">
+                        <option value="">None</option>
+                        @foreach (var name in backdrops)
+                        {
+                            <option value="@Url.Content("~/backdrops/" + Uri.EscapeDataString(name))" data-name="@name">@System.IO.Path.GetFileNameWithoutExtension(name)</option>
+                        }
+                        <option value="file">Choose a picture…</option>
+                    </select>
+                </div>
+                <input type="file" id="BackdropFile" accept="image/*" hidden>
+                <div id="BackdropSettings" class="demo-backdrop" hidden>
+                    <div class="demo-label-row"><nc-label content="Ground" /><span class="demo-value" data-backdrop-value="ground"></span></div>
+                    <nc-slider id="BackdropGround" value="50" minimum="0" maximum="100" small-change="1" large-change="10" label="Ground tint" />
+                    <div class="demo-label-row"><nc-label content="Panels" /><span class="demo-value" data-backdrop-value="panels"></span></div>
+                    <nc-slider id="BackdropPanels" value="60" minimum="0" maximum="100" small-change="1" large-change="10" label="Panel tint" />
+                    <div class="demo-label-row"><nc-label content="Blur" /><span class="demo-value" data-backdrop-value="blur"></span></div>
+                    <nc-slider id="BackdropBlur" value="32" minimum="0" maximum="80" small-change="1" large-change="8" label="Panel blur" />
+                    <div class="demo-label-row"><nc-label content="Popups" /><span class="demo-value" data-backdrop-value="popups"></span></div>
+                    <nc-slider id="BackdropPopups" value="80" minimum="0" maximum="100" small-change="1" large-change="10" label="Popup opacity" />
                 </div>
             </div>
         </aside>
