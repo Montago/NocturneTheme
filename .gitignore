@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Your own pictures for the web demo's backdrop: kept out of the repo (no third-party images)
+src/Nocturne.Web.Demo/wwwroot/backdrops/*
+!src/Nocturne.Web.Demo/wwwroot/backdrops/Night hills.svg

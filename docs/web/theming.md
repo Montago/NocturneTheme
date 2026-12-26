@@ -12,12 +12,67 @@ The WPF window shows the Windows backdrop through a dark tint. A web page cannot
 `body.nc-window` paints what that window shows over a dark desktop: the fallback ground mixed with the
 tint at 50 % (`--nc-window-ground`). Menus, drop-downs, dialogs and flyouts are solid
 (`--nc-popup`, the ground with the popup surface flattened onto it). Cards, hover and selection
-surfaces keep their light alpha over the ground, as in WPF.
+surfaces keep their light alpha over the ground, as in WPF. A page can put a picture of its own behind the
+window instead: see [Backdrop](#backdrop).
 
 `<canvas class="nc-window__light">` draws the soft light from the top-left corner: 8 % white fading out
 over the first 38 % of the diagonal. As a CSS gradient it would have about twenty alpha steps that show
 as diagonal bands, so `nocturne.js` draws it dithered, pixel for pixel, as the WPF window does, and
 draws it again 150 ms after a resize. Leave the canvas out for a page without the light.
+
+## Backdrop
+
+![The controls page over a picture](../screenshots/web/backdrop.png)
+
+A page can have a picture behind the window, seen between and through its panels. It is off until the
+page asks for it:
+
+```html
+<script src="~/_content/Nocturne.Web/js/nocturne.js" asp-append-version="true"></script>
+<script>Nocturne.setBackdrop('/img/night-hills.jpg');</script>
+```
+
+Call it in `<head>`, right after `nocturne.js`, so the page is drawn with it from the start; the window's
+own colour stands in until the picture has loaded. The picture fills the window as
+`background-size: cover` does, and stays put while the content scrolls. The page needs
+`body.nc-window` (see [Window and dialogs](window.md#the-window)).
+
+- **The ground** between the panels is the picture under the window's tint.
+- **Panels** (`nc-card` and the `nc-hamburger-menu` pane) show the same picture blurred, under a tint of
+  their own. Sticky headers and frozen columns paint the panel they sit on, so rows still pass behind them.
+- **Popups** (menus, drop-downs, tool tips, dialogs and flyouts) are glass: they blur what is under them.
+
+The tint is the accent's, so the panels follow `setAccent`. Options, all optional:
+
+| Option | Default | |
+| --- | --- | --- |
+| `groundOpacity` | `0.5` | the tint over the picture between the panels, `0` (the bare picture) to `1` |
+| `panelOpacity` | `0.6` | the tint over the blurred picture in the panels |
+| `blur` | `32` | how much the panels blur the picture, in CSS pixels; `0` shows it sharp |
+| `popupOpacity` | `0.8` | the popup colour over what is under a popup; `1` is solid |
+| `popupBlur` | `24` | how much a popup blurs what is under it, in pixels |
+
+```js
+Nocturne.setBackdrop('/img/cubes.jpg', { groundOpacity: 0, panelOpacity: 0.7, blur: 5 });  // a dark, calm picture
+Nocturne.setBackdrop('/img/cubes.jpg', { blur: 12 });  // the same picture: changes only the options given
+Nocturne.setBackdrop(null);                            // the opaque ground again
+```
+
+The defaults are careful ones. Text that sits straight on the ground (headings, a navigation list) needs a
+dark picture or enough `groundOpacity`: over a bright picture, raise it. Unlike the accent, the backdrop is
+not remembered in the browser; a site where the user picks one stores the choice itself.
+
+The three opacities and the popup blur are also custom properties (`--nc-backdrop-ground-opacity`,
+`--nc-backdrop-panel-opacity`, `--nc-backdrop-popup-opacity`, `--nc-backdrop-popup-blur`), which a
+stylesheet can set. `<html>` has the attribute `data-backdrop` while there is a picture.
+
+- A picture from another site is blurred only when that site allows it (CORS); otherwise the panels show
+  it sharp under their tint. Serve the picture from your own site to be sure.
+- Use a picture of about the size of the screen: a very large one costs memory and time to draw.
+- iOS and iPadOS have no fixed backgrounds. There the panels blur what is under them by 24px whatever
+  `blur` says, and sticky headers are solid.
+
+![The Data grid page over a picture](../screenshots/web/backdrop-grid.png)
 
 ## Accents
 

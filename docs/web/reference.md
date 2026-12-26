@@ -101,6 +101,7 @@ with `fetch`), call `Nocturne.init(element)`.
 | `window.Nocturne` | |
 | --- | --- |
 | `setAccent(nameOrColor)` | `'blue'`, `'green'`, `'orange'`, `'yellow'`, `'teal'`, `'system'` or `'#rrggbb'`; remembered in the browser |
+| `setBackdrop(url, options)` | a [picture behind the window](theming.md#backdrop); `null` takes it away. Options: `blur`, `groundOpacity`, `panelOpacity`, `popupOpacity`, `popupBlur` |
 | `NocturneTheme.accent`, `NocturneTheme.accents`, `NocturneTheme.onAccentChanged(fn)` | the current accent, the named ones, a listener |
 | `init(element)` | sets up the controls inside an element added after the page loaded |
 | `showDialog(options)`, `showMessage(title, message)` | a [dialog](window.md#dialogs); a promise of `'affirmative'` or `'negative'` |

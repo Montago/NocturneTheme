@@ -360,4 +360,7 @@ shape; Firefox takes the colours only.
 | `horizontal-scroll-bar-visibility` | `Disabled` | `Auto`, `Visible`, `Hidden` or `Disabled` |
 | `vertical-scroll-bar-visibility` | `Auto` | |
 
+A scroll box, list or grid with something to scroll keeps the wheel, also at its ends; the page scrolls only
+when the pointer is over one with nothing to scroll.
+
 The [WPF page](../lists.md) describes the same controls for the desktop.

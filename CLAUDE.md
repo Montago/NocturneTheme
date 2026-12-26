@@ -312,6 +312,13 @@ tools/generate_avalonia_tokens.py   Brushes.xaml, Icons.xaml and the accent pale
   at 0.5 (what the WPF window shows over a dark desktop), popups (`--nc-popup`) are flattened onto it.
   Hover, card and selection surfaces keep their alpha (the user's decision: keep alpha if it performs,
   and it does). Sticky headers and frozen cells paint `--nc-local-ground` (opaque; cards set it).
+- **Backdrop** (opt-in, asked for by the user): `Nocturne.setBackdrop(url, options)` puts a picture behind the
+  window. `:root[data-backdrop]` in `window.css` paints the ground (picture + tint) and the panels (`.nc-card`,
+  `.nc-hamburger-menu`: the picture blurred once in a canvas by nocturne.js + tint + Surface1) as layers `fixed` to
+  the viewport, so `--nc-local-ground` (sticky headers, frozen cells) is the same list of layers and needs no
+  backdrop-filter; it is then no colour, so never put it in `color-mix`. Only popups use backdrop-filter: add a new
+  popup surface to that selector. The defaults 50/60/32/80 are the user's choice (safe on bright pictures). The
+  demo's pictures lie in `wwwroot/backdrops/`; git ignores all but `Night hills.svg`, drawn for the demo.
 - Accents: `Nocturne.setAccent('green' | '#hex' | 'system')` (stored in localStorage `nocturne.accent`)
   computes the palette as `NocturneTheme.FromSystem` does; named ones are `:root[data-accent=…]` blocks
   in the tokens. The light is a dithered canvas (`canvas.nc-window__light`), redrawn 150 ms after a resize.

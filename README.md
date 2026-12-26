@@ -59,7 +59,8 @@ The same look in HTML and CSS for ASP.NET Core is the package
 [`Nocturne.Web`](https://www.nuget.org/packages/Nocturne.Web): a Razor class library with the controls
 as CSS classes, a script without dependencies, tag helpers with the WPF names (`<nc-combo-box>`,
 `<nc-nocturne-grid>`) and the icons as an SVG sprite. The page paints the opaque ground, as nothing of
-the desktop can show through. See
+the desktop can show through, or a picture of your own behind see-through panels
+(`Nocturne.setBackdrop`). See
 [Nocturne for the web](https://montago.github.io/NocturneTheme/web.html).
 
 ![The web demo](docs/screenshots/web/controls.png)

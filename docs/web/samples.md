@@ -16,7 +16,10 @@ dotnet run --project src/Nocturne.Web.Demo
 ```
 
 It opens on `http://localhost:5190`. The demo is the WPF demo as a web page, with the same six pages in
-a navigation list on the left and the window's settings (title bar style and accent) under it.
+a navigation list on the left and the window's settings (title bar style, accent and
+[backdrop](theming.md#backdrop)) under it. The backdrops to choose from are the pictures in
+`src/Nocturne.Web.Demo/wwwroot/backdrops`: one comes with the demo, and git ignores those you add.
+"Choose a picture…" takes one from the computer, and the sliders set the tint, the blur and the popups.
 
 | Page | |
 | --- | --- |
