@@ -17,7 +17,8 @@ admin portals and other business sites on ASP.NET Core. The package is a Razor c
   plus the theme's own line icons (`<nc-stroke-icon>`).
 
 Unlike the WPF window, the page has no transparency to the desktop: the ground is the window's
-opaque tinted colour and popups are solid.
+opaque tinted colour and popups are solid. Or put a picture behind the window, seen between and through
+the panels, with `Nocturne.setBackdrop(url)`.
 
 ![The Nocturne web demo](https://raw.githubusercontent.com/Montago/NocturneTheme/master/docs/screenshots/web/controls.png)
 
@@ -60,6 +61,15 @@ Nocturne.setAccent('green');    // blue (default), green, orange, yellow, teal,
 Nocturne.setAccent('#8E5CD9');  // any #hex colour,
 Nocturne.setAccent('system');   // or the browser's system accent colour
 ```
+
+Put a picture behind the window; the panels show it blurred under their tint, and popups turn to glass:
+
+```js
+Nocturne.setBackdrop('/img/night-hills.jpg');
+Nocturne.setBackdrop('/img/cubes.jpg', { groundOpacity: 0, panelOpacity: 0.7, blur: 5 });
+```
+
+![The web demo over a picture](https://raw.githubusercontent.com/Montago/NocturneTheme/master/docs/screenshots/web/backdrop.png)
 
 ## Documentation
 

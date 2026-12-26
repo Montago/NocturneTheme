@@ -23,12 +23,14 @@ package, with a tag helper for every control of the WPF demo, named after the co
 
 Unlike the WPF window, the page has **no transparency to the desktop**: the ground is the colour the
 WPF window shows over a dark desktop (its fallback ground mixed with the tint), and popups are solid.
-Hover, card and selection surfaces keep their translucency over that ground.
+Hover, card and selection surfaces keep their translucency over that ground. A page can put a picture
+of its own behind the window, seen between and through the panels: see
+[Backdrop](web/theming.md#backdrop).
 
 ## Start here
 
 - [Getting started](web/getting-started.md): install, the tag helpers, the window frame, forms, Tailwind.
-- [Theme and accents](web/theming.md): accents, the light, the CSS custom properties, overriding colours, the font.
+- [Theme and accents](web/theming.md): accents, the light, a picture as backdrop, the CSS custom properties, overriding colours, the font.
 - [Demo and samples](web/samples.md): the web demo, its gallery page and the MVC sample site.
 
 ## Controls
@@ -56,7 +58,7 @@ Hover, card and selection surfaces keep their translucency over that ground.
 | Components | `wwwroot/css/nocturne.css` | The controls as CSS classes in cascade layers, in one file |
 | Tokens | `wwwroot/css/nocturne.tokens.css` | The colours, fonts and sizes of Nocturne.Wpf as CSS custom properties (already part of `nocturne.css`) |
 | Tailwind | `wwwroot/css/nocturne.tailwind.css` | The tokens as Tailwind v4 theme variables (`text-nc-secondary`, `bg-nc-surface` …) |
-| Behaviour | `wwwroot/js/nocturne.js` | Drop-downs, calendar and pickers, sliders, menus, tabs, flyouts, dialogs, tool tips, error callouts, NocturneGrid, accents and the light; no dependencies |
+| Behaviour | `wwwroot/js/nocturne.js` | Drop-downs, calendar and pickers, sliders, menus, tabs, flyouts, dialogs, tool tips, error callouts, NocturneGrid, accents, the backdrop and the light; no dependencies |
 | Tag helpers | `TagHelpers/*.cs` | `<nc-*>` elements with the WPF property names |
 | Server | `NocturneGridServer` | Answers a NocturneGrid in server mode from rows in memory |
 | Icons | `wwwroot/img/icons.svg` | The NocturneIcon set (Material Design Icons) and the line icons as an SVG sprite |

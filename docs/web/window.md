@@ -14,7 +14,7 @@ nav_order: 1
 `body.nc-window` is `NocturneWindow` as a page: the opaque ground, the light from the top-left
 corner, a 44px title bar, the content under it and an optional status bar at the bottom. The body
 fills the browser window (`100dvh`); the content scrolls inside `.nc-window__content`, so the title
-bar stays put.
+bar stays put. `Nocturne.setBackdrop` puts [a picture behind the window](theming.md#backdrop).
 
 ```cshtml
 <body class="nc-window" data-title-bar-style="seamless">
