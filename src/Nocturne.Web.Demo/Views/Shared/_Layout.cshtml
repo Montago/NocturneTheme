@@ -1,9 +1,9 @@
 @* MainWindow.xaml: the NocturneWindow with the back and navigation buttons, the library navigation, the window settings and the flyout *@
 @inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Environment
 @{
-    // The pictures for the backdrop experiment: whatever lies in wwwroot/backdrops (kept out of the repo)
+    // The backdrops to choose from: the pictures in wwwroot/backdrops (git ignores all but the one that comes with the demo)
     var backdrops = Environment.WebRootFileProvider.GetDirectoryContents("backdrops")
-        .Where(f => !f.IsDirectory && new[] { ".jpg", ".jpeg", ".png", ".webp", ".avif" }.Contains(System.IO.Path.GetExtension(f.Name).ToLowerInvariant()))
+        .Where(f => !f.IsDirectory && new[] { ".jpg", ".jpeg", ".png", ".webp", ".avif", ".svg" }.Contains(System.IO.Path.GetExtension(f.Name).ToLowerInvariant()))
         .Select(f => f.Name).OrderBy(n => n).ToList();
 }
 <!DOCTYPE html>
@@ -47,7 +47,7 @@
 
             <div class="demo-navigation__window">
                 <p class="nc-text-block--eyebrow demo-navigation__heading">WINDOW</p>
-                <p class="nc-text-block--caption demo-navigation__note">The web cannot show the desktop: a backdrop is a picture behind the window (pictures in wwwroot/backdrops).</p>
+                <p class="nc-text-block--caption demo-navigation__note">The web cannot show the desktop: a backdrop is a picture behind the window, seen between and through the panels.</p>
                 <div class="demo-setting">
                     <nc-label content="Title bar" target="TitleBarBox" />
                     <select id="TitleBarBox" class="nc-combo-box" aria-label="Title bar">

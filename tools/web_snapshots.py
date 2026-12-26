@@ -43,7 +43,9 @@ SITES = [
     ('src/Nocturne.Web.Demo', 'Nocturne.Web.Demo', 5291,
      [(f'?snapshot#{page}', os.path.join('web', page + '.png')) for page in PAGES]
      + [(f'?snapshot&accent={accent}#controls', os.path.join('web', f'accent-{accent}.png')) for accent in ('green', 'orange', 'yellow', 'teal')]
-     + [(f'?snapshot&titlebar={style}#controls', os.path.join('web', f'titlebar-{style}.png')) for style in ('separated', 'accent')]),
+     + [(f'?snapshot&titlebar={style}#controls', os.path.join('web', f'titlebar-{style}.png')) for style in ('separated', 'accent')]
+     + [(f'?snapshot&backdrop=Night%20hills.svg#{page}', os.path.join('web', target)) for page, target in
+        (('controls', 'backdrop.png'), ('grid', 'backdrop-grid.png'))]),
     ('samples/Nocturne.Web.Samples.Mvc', 'Nocturne.Web.Samples.Mvc', 5292,
      [(path, os.path.join('samples', 'web-' + name + '.png')) for name, path in
       (('dashboard', ''), ('employees', 'Employees'), ('timesheets', 'Timesheets'), ('projects', 'Projects'))]),

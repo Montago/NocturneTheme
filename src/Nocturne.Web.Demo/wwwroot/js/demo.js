@@ -43,7 +43,7 @@
     on(titleBar, 'change', () => { document.body.dataset.titleBarStyle = titleBar.value; });
   }
 
-  /* Window: the backdrop experiment (Nocturne.setBackdrop). ?backdrop=<file in wwwroot/backdrops>
+  /* Window: the backdrop (Nocturne.setBackdrop). ?backdrop=<file in wwwroot/backdrops>
      &ground=&panels=&blur=&popups= sets it for a picture; otherwise the last choice is remembered. */
   const backdropBox = $('BackdropBox');
   if (backdropBox) {
@@ -57,10 +57,11 @@
     } else {
       try { Object.assign(settings, JSON.parse(localStorage.getItem(BACKDROP_KEY)) || {}); } catch { /* none */ }
     }
-    let fileUrl = null;
+    let fileUrl = null, shown = '';
     const optionFor = name => [...backdropBox.options].find(o => o.dataset.name === name);
     const apply = () => {
       const option = backdropBox.selectedOptions[0];
+      shown = backdropBox.value;
       const url = option?.value === 'file' ? fileUrl : (option?.value || null);
       $('BackdropSettings').hidden = !url;
       for (const key of Object.keys(sliders)) {
@@ -87,6 +88,10 @@
       if (fileUrl) URL.revokeObjectURL(fileUrl);
       fileUrl = URL.createObjectURL(file);
       apply();
+    });
+    // The file dialog closed without a picture: back to the choice before
+    on($('BackdropFile'), 'cancel', () => {
+      backdropBox.value = shown;
     });
     for (const [key, id] of Object.entries(sliders)) {
       const slider = $(id);

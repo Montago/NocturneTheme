@@ -277,74 +277,103 @@ also raise "nc-change" with the new value in event.detail. A data grid raises "n
 
   /* ============================================================== backdrop */
   /* A picture behind the window (window.css, "backdrop"): Nocturne.setBackdrop(url, options) shows it,
-     setBackdrop(null) takes it away. The panels show the picture blurred: drawn once here at half the
-     viewport's size, cropped as background-size: cover crops it, and redrawn 150 ms after a resize.
+     setBackdrop(null) takes it away; the same url again changes only the options given. The panels
+     show the picture blurred: drawn once here, cropped as background-size: cover crops it, and
+     redrawn 150 ms after a resize. Call it in <head> to have the picture there from the first paint.
      options: blur (CSS px, 32), groundOpacity, panelOpacity, popupOpacity (0 to 1), popupBlur (px). */
-  const backdrop = { url: null, image: null, blur: 32, blurredUrl: null, size: '', timer: 0, token: 0 };
-  const cssUrl = url => `url("${String(url).replace(/["\\\n]/g, c => encodeURIComponent(c))}")`;
+  const BACKDROP_OPTIONS = {
+    groundOpacity: ['ground-opacity', ''],
+    panelOpacity: ['panel-opacity', ''],
+    popupOpacity: ['popup-opacity', ''],
+    popupBlur: ['popup-blur', 'px'],
+  };
+  const backdrop = { url: null, image: null, blur: 32, blurredUrl: null, drawn: '', token: 0, timer: 0, listening: false };
+  const cssUrl = url => `url("${url.replace(/["\\\n]/g, encodeURIComponent)}")`;
 
-  function drawBlurredBackdrop() {
-    const image = backdrop.image;
+  /* Puts the blurred picture in the panels (null: they show the picture itself) */
+  function useBlurredBackdrop(url) {
+    if (url) root.style.setProperty('--nc-backdrop-image-blurred', cssUrl(url));
+    else root.style.removeProperty('--nc-backdrop-image-blurred');
+    if (backdrop.blurredUrl) URL.revokeObjectURL(backdrop.blurredUrl);
+    backdrop.blurredUrl = url;
+  }
+
+  function newCanvas(width, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width));
+    canvas.height = Math.max(1, Math.round(height));
+    return [canvas, canvas.getContext('2d')];
+  }
+
+  function drawBackdrop() {
+    const { image, blur } = backdrop;
     if (!image) return;
-    const scale = 0.5;
-    const cw = Math.max(1, Math.round(innerWidth * scale)), ch = Math.max(1, Math.round(innerHeight * scale));
-    const key = `${cw}x${ch}@${backdrop.blur}`;
-    if (backdrop.size === key) return;
-    backdrop.size = key;
-    const root = document.documentElement;
-    if (backdrop.blur <= 0) {
-      root.style.removeProperty('--nc-backdrop-image-blurred');
+    /* half size is plenty for a soft picture; a light blur keeps the detail of the full size */
+    const scale = blur < 8 ? 1 : 0.5;
+    const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
+    const key = `${w}x${h}@${blur}`;
+    if (backdrop.drawn === key) return;
+    backdrop.drawn = key;
+    const token = ++backdrop.token; // a drawing still on its way is out of date
+    if (!(blur > 0)) {
+      useBlurredBackdrop(null);
       return;
     }
     /* the picture as cover shows it, with its edge pixels stretched into a margin, so the blur does
        not pull transparency in at the sides */
-    const r = Math.ceil(backdrop.blur * scale * 3);
-    const padded = document.createElement('canvas');
-    padded.width = cw + 2 * r;
-    padded.height = ch + 2 * r;
-    const p = padded.getContext('2d');
-    const s = Math.max(cw / image.naturalWidth, ch / image.naturalHeight);
-    const dw = image.naturalWidth * s, dh = image.naturalHeight * s;
-    p.drawImage(image, r + (cw - dw) / 2, r + (ch - dh) / 2, dw, dh);
-    p.drawImage(padded, r, r, cw, 1, r, 0, cw, r);                 // top
-    p.drawImage(padded, r, r + ch - 1, cw, 1, r, r + ch, cw, r);   // bottom
-    p.drawImage(padded, r, 0, 1, ch + 2 * r, 0, 0, r, ch + 2 * r); // left, corners included
-    p.drawImage(padded, r + cw - 1, 0, 1, ch + 2 * r, r + cw, 0, r, ch + 2 * r); // right
-    const canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
-    const c = canvas.getContext('2d');
-    c.filter = `blur(${backdrop.blur * scale}px)`;
-    c.drawImage(padded, -r, -r);
-    const token = ++backdrop.token;
+    const radius = blur * scale, m = Math.ceil(radius * 3);
+    const [padded, p] = newCanvas(w + 2 * m, h + 2 * m);
+    const cover = Math.max(w / image.naturalWidth, h / image.naturalHeight);
+    const iw = image.naturalWidth * cover, ih = image.naturalHeight * cover;
+    p.drawImage(image, m + (w - iw) / 2, m + (h - ih) / 2, iw, ih);
+    p.drawImage(padded, m, m, w, 1, m, 0, w, m);                         // top
+    p.drawImage(padded, m, m + h - 1, w, 1, m, m + h, w, m);             // bottom
+    p.drawImage(padded, m, 0, 1, h + 2 * m, 0, 0, m, h + 2 * m);         // left, with the corners
+    p.drawImage(padded, m + w - 1, 0, 1, h + 2 * m, m + w, 0, m, h + 2 * m); // right
+    const [canvas, c] = newCanvas(w, h);
+    if ('filter' in c) {
+      c.filter = `blur(${radius}px)`;
+      c.drawImage(padded, -m, -m);
+    } else {
+      /* no canvas filters (Safari): shrink the picture in steps and stretch it again */
+      let small = padded;
+      for (let left = Math.max(1, radius); left > 1; left /= 2) {
+        const [next, n] = newCanvas(small.width / Math.min(2, left), small.height / Math.min(2, left));
+        n.drawImage(small, 0, 0, next.width, next.height);
+        small = next;
+      }
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(small, -m, -m, padded.width, padded.height);
+    }
     canvas.toBlob(blob => {
       if (!blob || token !== backdrop.token) return;
-      if (backdrop.blurredUrl) URL.revokeObjectURL(backdrop.blurredUrl);
-      backdrop.blurredUrl = URL.createObjectURL(blob);
-      root.style.setProperty('--nc-backdrop-image-blurred', cssUrl(backdrop.blurredUrl));
-    }, 'image/jpeg', 0.9);
+      const url = URL.createObjectURL(blob);
+      /* decoded before it is used, so the panels do not blink while a slider changes the blur */
+      const ready = new Image();
+      ready.src = url;
+      ready.decode().catch(() => { /* the browser decodes it when it paints */ }).then(() => {
+        if (token === backdrop.token) useBlurredBackdrop(url);
+        else URL.revokeObjectURL(url);
+      });
+    }, 'image/jpeg', 0.92);
   }
 
   function setBackdrop(url, options = {}) {
-    const root = document.documentElement;
-    const knobs = { groundOpacity: 'ground-opacity', panelOpacity: 'panel-opacity', popupOpacity: 'popup-opacity' };
-    for (const [option, name] of Object.entries(knobs)) {
-      if (options[option] != null) root.style.setProperty('--nc-backdrop-' + name, String(options[option]));
+    for (const [option, [name, unit]] of Object.entries(BACKDROP_OPTIONS)) {
+      if (options[option] != null) root.style.setProperty('--nc-backdrop-' + name, options[option] + unit);
     }
-    if (options.popupBlur != null) root.style.setProperty('--nc-backdrop-popup-blur', options.popupBlur + 'px');
-    if (options.blur != null && options.blur !== backdrop.blur) {
-      backdrop.blur = options.blur;
-      backdrop.size = '';
-    }
-    if (url === undefined || url === backdrop.url) {
-      drawBlurredBackdrop();
+    if (options.blur != null) backdrop.blur = Number(options.blur) || 0;
+    /* absolute: a relative url() in a custom property would be looked up from nocturne.css */
+    url = url ? new URL(url, document.baseURI).href : null;
+    if (url === backdrop.url) {
+      drawBackdrop();
       return;
     }
     backdrop.url = url;
     backdrop.image = null;
-    backdrop.size = '';
+    backdrop.drawn = '';
     backdrop.token++;
-    root.style.removeProperty('--nc-backdrop-image-blurred');
+    useBlurredBackdrop(null);
     if (!url) {
       delete root.dataset.backdrop;
       root.style.removeProperty('--nc-backdrop-image');
@@ -353,17 +382,20 @@ also raise "nc-change" with the new value in event.detail. A data grid raises "n
     root.style.setProperty('--nc-backdrop-image', cssUrl(url));
     root.dataset.backdrop = '';
     const image = new Image();
+    /* a picture from another site can be drawn only when that site allows it (CORS); without that the
+       panels show it as it is, under their tint */
+    if (/^https?:/.test(url) && new URL(url).origin !== location.origin) image.crossOrigin = 'anonymous';
     image.onload = () => {
       if (backdrop.url !== url) return;
       backdrop.image = image;
-      drawBlurredBackdrop();
+      drawBackdrop();
     };
     image.src = url;
     if (!backdrop.listening) {
       backdrop.listening = true;
-      addEventListener('resize', () => {
+      window.addEventListener('resize', () => {
         clearTimeout(backdrop.timer);
-        backdrop.timer = setTimeout(drawBlurredBackdrop, 150);
+        backdrop.timer = setTimeout(drawBackdrop, 150);
       });
     }
   }
